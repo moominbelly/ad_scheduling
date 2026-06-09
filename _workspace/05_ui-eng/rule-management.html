@@ -1,0 +1,1241 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>규칙 관리 - Admin System</title>
+    <link rel="stylesheet" href="../css/reset.css">
+    <link rel="stylesheet" href="../css/layout.css">
+    <link rel="stylesheet" href="../css/components.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        /* ===== 매체 배지 ===== */
+        .media-badge {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        .media-badge.naver  { background: #e8f5e9; color: #03c75a; }
+        .media-badge.kakao  { background: #fff9c4; color: #f9a825; }
+        .media-badge.google { background: #e3f2fd; color: #1565c0; }
+        .media-badge.meta   { background: #e8eaf6; color: #3949ab; }
+
+        /* ===== 항목 유형 배지 ===== */
+        .item-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        .item-badge.campaign { background: #e3f0ff; color: #0066cc; }
+        .item-badge.adgroup  { background: #f0e6ff; color: #7c4dff; }
+        .item-badge.ad       { background: #ffe8e8; color: #e53935; }
+
+        /* ===== 규칙 상태 토글 ===== */
+        .toggle-input { display: none; }
+        .toggle-label {
+            display: inline-block;
+            width: 40px;
+            height: 22px;
+            background: #dee2e6;
+            border-radius: 11px;
+            position: relative;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .toggle-label::after {
+            content: '';
+            position: absolute;
+            top: 3px; left: 3px;
+            width: 16px; height: 16px;
+            background: #fff;
+            border-radius: 50%;
+            transition: left 0.2s;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+        }
+        .toggle-input:checked + .toggle-label { background: #28a745; }
+        .toggle-input:checked + .toggle-label::after { left: 21px; }
+
+        /* ===== 입찰 규칙 태그 ===== */
+        .rule-tag {
+            display: inline-block;
+            padding: 2px 7px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 500;
+            margin: 1px 2px;
+            white-space: nowrap;
+        }
+        .rule-tag.toggle { background: #e8f5e9; color: #2e7d32; }
+        .rule-tag.bid    { background: #fff3e0; color: #e65100; }
+        .rule-tag.budget { background: #e3f2fd; color: #0277bd; }
+
+        /* ===== 테이블 ===== */
+        .table th {
+            background: #f8f9fa;
+            font-size: 12px;
+            font-weight: 600;
+            color: #495057;
+            white-space: nowrap;
+        }
+        .table td {
+            font-size: 13px;
+            vertical-align: middle;
+        }
+        .table tbody tr { cursor: pointer; }
+        .table tbody tr:hover td { background: #f0f7ff; }
+
+        /* ===== 필터 ===== */
+        .filter-bar {
+            display: flex;
+            gap: 10px;
+            align-items: flex-end;
+            flex-wrap: wrap;
+            margin-bottom: 16px;
+        }
+        .filter-item {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .filter-item label {
+            font-size: 12px;
+            font-weight: 500;
+            color: #6c757d;
+        }
+        .filter-item .select, .filter-item .input {
+            width: 140px;
+            height: 34px;
+            padding: 5px 10px;
+            border: 1px solid #dee2e6;
+            border-radius: 6px;
+            font-size: 13px;
+            color: #212529;
+            background: #fff;
+            box-sizing: border-box;
+        }
+
+        /* ===== 액션바 ===== */
+        .table-action-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        .count-info { font-size: 13px; color: #6c757d; }
+        .count-info strong { color: #003459; }
+
+        /* ===== 페이지네이션 ===== */
+        .pagination {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 6px;
+            margin-top: 24px;
+        }
+        .pagination-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 32px; height: 32px;
+            padding: 0 6px;
+            border: 1px solid #e0e0e0;
+            border-radius: 4px;
+            background: #fff;
+            font-size: 13px;
+            color: #495057;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .pagination-btn:hover:not(:disabled) { background: #003459; color: #fff; border-color: #003459; }
+        .pagination-btn.active { background: #003459; color: #fff; border-color: #003459; font-weight: 600; }
+        .pagination-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+        /* ===== 모달 ===== */
+        .modal-dim {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.45);
+            z-index: 1100;
+        }
+        .modal-dim.active { display: block; }
+        .modal {
+            display: none;
+            position: fixed;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            background: #fff;
+            border-radius: 10px;
+            box-shadow: 0 8px 40px rgba(0,0,0,0.18);
+            z-index: 1200;
+            width: 620px;
+            max-width: 96vw;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        .modal.active { display: block; }
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 24px 16px;
+            border-bottom: 1px solid #e8eaed;
+        }
+        .modal-title { font-size: 16px; font-weight: 600; color: #00171F; }
+        .modal-close {
+            background: none; border: none;
+            font-size: 22px; color: #6c757d;
+            cursor: pointer; line-height: 1; padding: 0;
+        }
+        .modal-close:hover { color: #dc3545; }
+        .modal-body { padding: 20px 24px; }
+        .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            padding: 16px 24px;
+            border-top: 1px solid #e8eaed;
+        }
+
+        /* ===== 모달 내 규칙 정보 요약 ===== */
+        .rule-info-box {
+            background: #f8f9fa;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 12px 16px;
+            margin-bottom: 20px;
+        }
+        .rule-info-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+        .rule-info-item label {
+            display: block;
+            font-size: 11px;
+            color: #6c757d;
+            margin-bottom: 3px;
+        }
+        .rule-info-item span {
+            font-size: 13px;
+            font-weight: 500;
+            color: #212529;
+        }
+
+        /* ===== 폼 ===== */
+        .form-group { margin-bottom: 16px; }
+        .form-label {
+            display: block;
+            font-size: 13px;
+            font-weight: 500;
+            color: #495057;
+            margin-bottom: 6px;
+        }
+        .form-label .required { color: #dc3545; margin-left: 2px; }
+        .input, .select {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #dee2e6;
+            border-radius: 6px;
+            font-size: 13px;
+            color: #212529;
+            background: #fff;
+            transition: border-color 0.2s;
+            box-sizing: border-box;
+        }
+        .input:focus, .select:focus { outline: none; border-color: #003459; }
+
+        /* ===== 예산/입찰가 미리보기 ===== */
+        .preview-box {
+            background: #f8f9fa;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            overflow: hidden;
+            margin-bottom: 8px;
+        }
+        .preview-box-header {
+            padding: 7px 14px;
+            background: #e8eaed;
+            font-size: 12px;
+            font-weight: 600;
+            color: #495057;
+        }
+        .preview-box .table { margin: 0; background: #fff; }
+        .preview-box th, .preview-box td { font-size: 12px; padding: 7px 10px; }
+        .val-after { font-weight: 600; }
+        .val-after.up   { color: #28a745; }
+        .val-after.down { color: #dc3545; }
+        .preview-arrow  { color: #6c757d; font-size: 11px; text-align: center; }
+
+        /* ===== 시간 설정 ===== */
+        .time-setting-box {
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 14px 16px;
+            margin-top: 8px;
+        }
+        .time-setting-box legend {
+            font-size: 13px; font-weight: 600; color: #003459; padding: 0 6px;
+        }
+        .day-check-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 6px;
+            align-items: center;
+        }
+        .day-check-group label {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 13px;
+            cursor: pointer;
+            padding: 4px 10px;
+            border: 1px solid #dee2e6;
+            border-radius: 4px;
+            transition: all 0.15s;
+        }
+        .day-check-group label:has(input:checked) {
+            border-color: #003459;
+            background: #e8f0f7;
+            color: #003459;
+            font-weight: 500;
+        }
+
+        /* ===== 동기화 상태 배지 ===== */
+        .sync-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        .sync-badge.synced   { background: #e8f5e9; color: #2e7d32; }
+        .sync-badge.unsynced { background: #fff3e0; color: #e65100; }
+        .sync-badge.syncing  { background: #e3f2fd; color: #0277bd; }
+        .sync-badge.error    { background: #fdecea; color: #c62828; }
+        .sync-time { font-size: 11px; color: #9e9e9e; display: block; margin-top: 2px; white-space: nowrap; }
+
+        /* ===== 동기화 스피너 ===== */
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .fa-spin-custom { animation: spin 0.8s linear infinite; display: inline-block; }
+
+        /* ===== 액션 버튼 ===== */
+        .sync-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            cursor: pointer;
+            color: #6c757d;
+            background: #f8f9fa;
+            border: 1px solid #e0e0e0;
+            transition: all 0.2s;
+        }
+        .sync-icon:hover:not(:disabled) {
+            background: #003459;
+            color: #fff;
+            border-color: #003459;
+        }
+        .sync-icon.syncing {
+            animation: spin 1s linear infinite;
+            color: #00A8E8;
+        }
+        .sync-icon:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        /* ===== 업데이트 시간 강조 ===== */
+        .updated-flash {
+            animation: flashGreen 1.2s ease;
+        }
+        @keyframes flashGreen {
+            0%   { background: #d4edda; }
+            100% { background: transparent; }
+        }
+
+        /* ===== 동기화 행 강조 ===== */
+        .sync-flash {
+            animation: flashBlue 1.5s ease;
+        }
+        @keyframes flashBlue {
+            0%   { background: #e3f2fd; }
+            100% { background: transparent; }
+        }
+
+        /* ===== 빈 상태 ===== */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #adb5bd;
+        }
+        .empty-state-icon { font-size: 40px; margin-bottom: 12px; }
+        .empty-state-text { font-size: 14px; }
+    </style>
+</head>
+<body>
+    <!-- GNB -->
+    <header class="gnb">
+        <div class="gnb-inner">
+            <h1 class="logo">Admin System</h1>
+            <div class="advertiser-select">
+                <select class="select" id="advertiserDropdown">
+                    <option value="">광고주 선택</option>
+                </select>
+            </div>
+            <div class="user-area">
+                <span id="userName">관리자</span>
+                <button class="btn btn-sm btn-outline" id="logoutBtn">로그아웃</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Container -->
+    <div class="container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <button class="sidebar-toggle" title="사이드바 접기/펼치기">
+                <i class="fas fa-chevron-left"></i>
+            </button>
+            <nav class="side-nav">
+                <ul>
+                    <li class="nav-category">
+                        <a href="#" class="category-title">
+                            <i class="fas fa-user-cog menu-icon"></i>
+                            <span>사용자 설정</span>
+                            <i class="fas fa-chevron-down arrow-icon"></i>
+                        </a>
+                        <ul class="sub-menu">
+                            <li><a href="#">ADMIN 등록/수정</a></li>
+                            <li><a href="#">팀 등록/수정</a></li>
+                            <li><a href="#">팀 user 등록</a></li>
+                            <li><a href="#">광고주 등록</a></li>
+                            <li><a href="#">API 연동</a></li>
+                        </ul>
+                    </li>
+                    <li class="nav-category">
+                        <a href="#" class="category-title">
+                            <i class="fas fa-shield-alt menu-icon"></i>
+                            <span>부정클릭 모니터링</span>
+                            <i class="fas fa-chevron-down arrow-icon"></i>
+                        </a>
+                        <ul class="sub-menu">
+                            <li><a href="#">부정클릭 모니터링</a></li>
+                            <li><a href="#">부정클릭 모니터링 설정</a></li>
+                        </ul>
+                    </li>
+                    <li class="nav-category">
+                        <a href="#" class="category-title">
+                            <i class="fas fa-search menu-icon"></i>
+                            <span>검색광고 모니터링</span>
+                            <i class="fas fa-chevron-down arrow-icon"></i>
+                        </a>
+                        <ul class="sub-menu">
+                            <li><a href="#">키워드 광고 모니터링</a></li>
+                            <li><a href="#">브랜드 광고 모니터링</a></li>
+                            <li><a href="#">모니터링 설정</a></li>
+                        </ul>
+                    </li>
+                    <li class="nav-category">
+                        <a href="#" class="category-title">
+                            <i class="fas fa-chart-bar menu-icon"></i>
+                            <span>통합 광고 리포트 시스템</span>
+                            <i class="fas fa-chevron-down arrow-icon"></i>
+                        </a>
+                        <ul class="sub-menu">
+                            <li><a href="#">리포트 설정</a></li>
+                        </ul>
+                    </li>
+                    <li class="nav-category open">
+                        <a href="#" class="category-title">
+                            <i class="fas fa-cogs menu-icon"></i>
+                            <span>광고 운영 시스템</span>
+                            <i class="fas fa-chevron-down arrow-icon"></i>
+                        </a>
+                        <ul class="sub-menu">
+                            <li><a href="ad-operation.html">광고 운영</a></li>
+                            <li><a href="#" class="active">규칙 관리</a></li>
+                            <li><a href="#">자동입찰 시스템 관리</a></li>
+                            <li><a href="#">자동입찰 시스템 설정</a></li>
+                        </ul>
+                    </li>
+                    <li><a href="#" class="single-menu"><i class="fas fa-chart-line menu-icon"></i><span>단독 메뉴</span></a></li>
+                </ul>
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="content">
+            <div class="content-header">
+                <h2 class="content-title">규칙 관리</h2>
+                <div class="breadcrumb">
+                    <a href="#">홈</a><span>/</span>
+                    <span>광고 운영 시스템</span><span>/</span>
+                    <span>규칙 관리</span>
+                </div>
+            </div>
+
+            <!-- 페이지 헤더 -->
+            <div class="page-header">
+                <div>
+                    <h2>규칙 관리</h2>
+                    <p class="page-description">등록된 입찰 규칙 이력을 확인하고 수정합니다</p>
+                </div>
+            </div>
+
+            <!-- 필터 -->
+            <div class="card">
+                <div class="card-body">
+                    <div class="filter-bar">
+                        <div class="filter-item">
+                            <label>매체</label>
+                            <select class="select" id="filterMedia">
+                                <option value="">전체</option>
+                                <option value="naver">네이버</option>
+                                <option value="kakao">카카오</option>
+                                <option value="google">구글</option>
+                                <option value="meta">메타</option>
+                            </select>
+                        </div>
+                        <div class="filter-item">
+                            <label>항목</label>
+                            <select class="select" id="filterItemType">
+                                <option value="">전체</option>
+                                <option value="campaign">캠페인</option>
+                                <option value="adgroup">광고그룹</option>
+                                <option value="ad">광고</option>
+                            </select>
+                        </div>
+                        <div class="filter-item">
+                            <label>규칙 유형</label>
+                            <select class="select" id="filterRuleType">
+                                <option value="">전체</option>
+                                <option value="toggle">광고 켜기/끄기</option>
+                                <option value="bid">입찰가 변경</option>
+                                <option value="budget">예산 변경</option>
+                            </select>
+                        </div>
+                        <div class="filter-item">
+                            <label>규칙 상태</label>
+                            <select class="select" id="filterRuleStatus">
+                                <option value="">전체</option>
+                                <option value="active">활성</option>
+                                <option value="inactive">비활성</option>
+                            </select>
+                        </div>
+                        <div class="filter-item">
+                            <label>캠페인명</label>
+                            <input type="text" class="input" id="filterCampaign" placeholder="캠페인명 검색" style="height:34px;">
+                        </div>
+                        <div class="filter-item">
+                            <label>광고그룹명</label>
+                            <input type="text" class="input" id="filterAdgroup" placeholder="광고그룹명 검색" style="height:34px;">
+                        </div>
+                        <div class="filter-item">
+                            <label>광고명</label>
+                            <input type="text" class="input" id="filterAd" placeholder="광고명 검색" style="height:34px;">
+                        </div>
+                        <div class="filter-item" style="margin-left:auto;align-items:flex-start;">
+                            <label>&nbsp;</label>
+                            <button type="button" class="btn btn-primary" id="searchBtn" style="padding:5px 14px;font-size:13px;height:34px;">조회</button>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+            <!-- 테이블 -->
+            <div class="card">
+                <div class="card-body">
+                    <div class="table-action-bar" style="display:flex;justify-content:space-between;align-items:center;">
+                        <span class="count-info">총 <strong id="totalCount">0</strong>개</span>
+                        <div style="display:flex;gap:8px;">
+                            <button type="button" class="btn-sync" id="syncSelectedBtn" style="height:34px;padding:0 16px;" disabled>
+                                <i class="fas fa-sync-alt"></i> 선택 동기화
+                            </button>
+                            <button type="button" class="btn btn-danger" id="deleteSelectedBtn" style="height:34px;padding:0 16px;" disabled>
+                                선택 삭제
+                            </button>
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-bordered" id="ruleTable">
+                            <thead>
+                                <tr>
+                                    <th style="width:36px;text-align:center;"><input type="checkbox" id="checkAll" title="전체 선택"></th>
+                                    <th style="width:70px;text-align:center;">규칙 상태</th>
+                                    <th style="width:80px;text-align:center;">매체</th>
+                                    <th style="width:80px;text-align:center;">항목</th>
+                                    <th style="min-width:130px;">캠페인명</th>
+                                    <th style="min-width:120px;">광고그룹명</th>
+                                    <th style="min-width:120px;">광고명</th>
+                                    <th style="width:200px;">입찰 규칙</th>
+                                    <th style="width:150px;">업데이트 시간</th>
+                                    <th style="width:130px;text-align:center;">동기화 상태</th>
+                                    <th style="width:80px;text-align:center;">액션</th>
+                                </tr>
+                            </thead>
+                            <tbody id="ruleTableBody"></tbody>
+                        </table>
+                    </div>
+                    <div class="empty-state" id="emptyState" style="display:none;">
+                        <div class="empty-state-icon"><i class="fas fa-clipboard-list" style="color:#dee2e6;"></i></div>
+                        <div class="empty-state-text">조회된 규칙이 없습니다</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 페이지네이션 -->
+            <div class="pagination" id="pagination">
+                <button class="pagination-btn" id="prevBtn" disabled><i class="fas fa-chevron-left"></i></button>
+                <button class="pagination-btn active">1</button>
+                <button class="pagination-btn" id="nextBtn"><i class="fas fa-chevron-right"></i></button>
+            </div>
+        </main>
+    </div>
+
+    <!-- 규칙 수정 모달 -->
+    <div class="modal-dim" id="editModalDim"></div>
+    <div class="modal" id="editModal">
+        <div class="modal-header">
+            <h3 class="modal-title">입찰 규칙 수정</h3>
+            <button class="modal-close" id="editModalClose">&times;</button>
+        </div>
+        <div class="modal-body">
+            <!-- 규칙 대상 요약 -->
+            <div class="rule-info-box">
+                <div class="rule-info-grid">
+                    <div class="rule-info-item">
+                        <label>매체</label>
+                        <span id="infoMedia">-</span>
+                    </div>
+                    <div class="rule-info-item">
+                        <label>항목</label>
+                        <span id="infoItemType">-</span>
+                    </div>
+                    <div class="rule-info-item">
+                        <label>캠페인</label>
+                        <span id="infoCampaign">-</span>
+                    </div>
+                    <div class="rule-info-item">
+                        <label>광고그룹</label>
+                        <span id="infoAdgroup">-</span>
+                    </div>
+                    <div class="rule-info-item">
+                        <label>광고명</label>
+                        <span id="infoAd">-</span>
+                    </div>
+                    <div class="rule-info-item">
+                        <label>규칙 생성일시</label>
+                        <span id="infoCreatedAt">-</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 규칙 유형 표시 (읽기 전용) -->
+            <div class="form-group">
+                <label class="form-label">규칙 유형</label>
+                <span id="editRuleTypeLabel" style="display:inline-block;padding:8px 12px;background:#f4f6f8;border:1px solid #dee2e6;border-radius:6px;font-size:14px;color:#495057;"></span>
+            </div>
+
+            <!-- 광고 켜기/끄기 -->
+            <div id="editBlockToggle" class="rule-type-block" style="display:none;">
+                <div class="form-group">
+                    <label class="form-label">동작</label>
+                    <div style="display:flex;gap:16px;margin-top:4px;">
+                        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+                            <input type="radio" name="editToggleAction" value="on"> 광고 켜기
+                        </label>
+                        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+                            <input type="radio" name="editToggleAction" value="off"> 광고 끄기
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 입찰가 변경 -->
+            <div id="editBlockBid" class="rule-type-block" style="display:none;">
+                <div class="form-group">
+                    <label class="form-label">변경 방식</label>
+                    <select class="select" id="editBidChangeType">
+                        <option value="fixed">고정값으로 변경</option>
+                        <option value="increase_amount">금액 증가</option>
+                        <option value="decrease_amount">금액 감소</option>
+                        <option value="increase_pct">비율 증가 (%)</option>
+                        <option value="decrease_pct">비율 감소 (%)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">변경값<span class="required">*</span></label>
+                    <input type="number" class="input" id="editBidChangeValue" placeholder="값 입력" min="0">
+                </div>
+                <div class="preview-box">
+                    <div class="preview-box-header">변경 전/후 입찰가 미리보기</div>
+                    <div class="table-responsive">
+                        <table class="table table-bordered">
+                            <thead>
+                                <tr>
+                                    <th>항목명</th>
+                                    <th style="width:120px;text-align:right;">변경 전</th>
+                                    <th style="width:30px;text-align:center;"></th>
+                                    <th style="width:120px;text-align:right;">변경 후</th>
+                                </tr>
+                            </thead>
+                            <tbody id="editBidPreviewBody">
+                                <tr><td colspan="4" class="text-center text-muted" style="font-size:12px;">변경값을 입력하면 미리보기가 표시됩니다</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 예산 변경 -->
+            <div id="editBlockBudget" class="rule-type-block" style="display:none;">
+                <div class="form-group">
+                    <label class="form-label">변경 방식</label>
+                    <select class="select" id="editBudgetChangeType">
+                        <option value="fixed">고정값으로 변경</option>
+                        <option value="increase_amount">금액 증가</option>
+                        <option value="decrease_amount">금액 감소</option>
+                        <option value="increase_pct">비율 증가 (%)</option>
+                        <option value="decrease_pct">비율 감소 (%)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">변경값<span class="required">*</span></label>
+                    <input type="number" class="input" id="editBudgetChangeValue" placeholder="값 입력" min="0">
+                </div>
+                <div class="preview-box">
+                    <div class="preview-box-header">변경 전/후 예산 미리보기</div>
+                    <div class="table-responsive">
+                        <table class="table table-bordered">
+                            <thead>
+                                <tr>
+                                    <th>항목명</th>
+                                    <th style="width:120px;text-align:right;">변경 전</th>
+                                    <th style="width:30px;text-align:center;"></th>
+                                    <th style="width:120px;text-align:right;">변경 후</th>
+                                </tr>
+                            </thead>
+                            <tbody id="editBudgetPreviewBody">
+                                <tr><td colspan="4" class="text-center text-muted" style="font-size:12px;">변경값을 입력하면 미리보기가 표시됩니다</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 시간 설정 -->
+            <fieldset class="time-setting-box">
+                <legend>시간 설정</legend>
+                <div class="form-group">
+                    <label class="form-label">적용 요일</label>
+                    <div class="day-check-group">
+                        <label><input type="checkbox" value="mon" class="edit-day-check"> 월</label>
+                        <label><input type="checkbox" value="tue" class="edit-day-check"> 화</label>
+                        <label><input type="checkbox" value="wed" class="edit-day-check"> 수</label>
+                        <label><input type="checkbox" value="thu" class="edit-day-check"> 목</label>
+                        <label><input type="checkbox" value="fri" class="edit-day-check"> 금</label>
+                        <label><input type="checkbox" value="sat" class="edit-day-check"> 토</label>
+                        <label><input type="checkbox" value="sun" class="edit-day-check"> 일</label>
+                        <button type="button" class="btn btn-sm btn-secondary" id="editCheckWeekdays">평일</button>
+                        <button type="button" class="btn btn-sm btn-secondary" id="editCheckAllDays">매일</button>
+                    </div>
+                </div>
+                <div class="form-group" style="margin-bottom:0;">
+                    <label class="form-label">적용 시간대</label>
+                    <div style="display:flex;align-items:center;gap:8px;">
+                        <select class="select" id="editTimeFrom" style="width:110px;"></select>
+                        <span style="color:#6c757d;">~</span>
+                        <select class="select" id="editTimeTo" style="width:110px;"></select>
+                        <label style="display:flex;align-items:center;gap:4px;white-space:nowrap;cursor:pointer;">
+                            <input type="checkbox" id="editAllDayCheck"> 종일
+                        </label>
+                    </div>
+                </div>
+            </fieldset>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" id="editCancelBtn">취소</button>
+            <button type="button" class="btn btn-primary" id="editSaveBtn">수정</button>
+        </div>
+    </div>
+
+    <script src="../js/common.js"></script>
+    <script>
+    (function () {
+        'use strict';
+
+        /* ===== 더미 데이터 ===== */
+        const RULES = [
+            { id: 1,  rule_status: 'active',   media: 'naver',  item_type: 'campaign', campaign: '브랜드 검색광고 2026',  adgroup: '-',              ad: '-',                    rule_type: 'toggle', toggle_action: 'on',  change_type: null,              change_val: null,   days: ['mon','tue','wed','thu','fri'], time_from: '09', time_to: '18', current_bid: null, current_budget: null,   created_at: '2026-03-01 10:00', updated_at: '2026-03-20 14:22', sync_status: 'synced',   synced_at: '2026-03-20 14:25' },
+            { id: 2,  rule_status: 'active',   media: 'naver',  item_type: 'campaign', campaign: '브랜드 검색광고 2026',  adgroup: '-',              ad: '-',                    rule_type: 'budget', toggle_action: null,  change_type: 'increase_amount', change_val: 10000,  days: ['mon','wed','fri'],            time_from: '08', time_to: '20', current_bid: null, current_budget: 100000, created_at: '2026-03-02 09:30', updated_at: '2026-03-21 09:00', sync_status: 'unsynced', synced_at: null },
+            { id: 3,  rule_status: 'inactive', media: 'kakao',  item_type: 'adgroup',  campaign: '봄 시즌 디스플레이',     adgroup: '관심사_패션',    ad: '-',                    rule_type: 'bid',    toggle_action: null,  change_type: 'decrease_pct',    change_val: 10,     days: ['sat','sun'],                  time_from: '00', time_to: '23', current_bid: 300,  current_budget: null,   created_at: '2026-03-05 11:00', updated_at: '2026-03-22 16:45', sync_status: 'error',    synced_at: '2026-03-22 16:50' },
+            { id: 4,  rule_status: 'active',   media: 'google', item_type: 'adgroup',  campaign: 'GDN 리타겟팅',           adgroup: '장바구니 이탈',  ad: '-',                    rule_type: 'bid',    toggle_action: null,  change_type: 'increase_amount', change_val: 200,    days: ['mon','tue','wed','thu','fri'], time_from: '07', time_to: '22', current_bid: 800,  current_budget: null,   created_at: '2026-03-06 08:00', updated_at: '2026-03-23 08:30', sync_status: 'synced',   synced_at: '2026-03-23 08:35' },
+            { id: 5,  rule_status: 'active',   media: 'google', item_type: 'campaign', campaign: 'GDN 리타겟팅',           adgroup: '-',              ad: '-',                    rule_type: 'budget', toggle_action: null,  change_type: 'fixed',           change_val: 200000, days: ['mon','tue','wed','thu','fri','sat','sun'], time_from: '00', time_to: '23', current_bid: null, current_budget: 200000, created_at: '2026-03-07 10:15', updated_at: '2026-03-24 10:00', sync_status: 'synced',   synced_at: '2026-03-24 10:05' },
+            { id: 6,  rule_status: 'inactive', media: 'meta',   item_type: 'ad',       campaign: 'Meta 신규고객 캠페인',   adgroup: '유사타겟 20대',  ad: 'Meta 동영상 광고 15s', rule_type: 'toggle', toggle_action: 'off', change_type: null,              change_val: null,   days: ['sat','sun'],                  time_from: '22', time_to: '08', current_bid: null, current_budget: null,   created_at: '2026-03-08 09:00', updated_at: '2026-03-25 18:00', sync_status: 'unsynced', synced_at: null },
+            { id: 7,  rule_status: 'active',   media: 'naver',  item_type: 'adgroup',  campaign: '브랜드 검색광고 2026',  adgroup: '브랜드 키워드',  ad: '-',                    rule_type: 'bid',    toggle_action: null,  change_type: 'increase_pct',    change_val: 5,      days: ['mon','tue','wed','thu','fri'], time_from: '09', time_to: '21', current_bid: 500,  current_budget: null,   created_at: '2026-03-10 14:00', updated_at: '2026-03-25 14:00', sync_status: 'synced',   synced_at: '2026-03-25 14:05' },
+            { id: 8,  rule_status: 'active',   media: 'kakao',  item_type: 'ad',       campaign: '봄 시즌 디스플레이',         adgroup: '관심사_패션',      ad: '봄 신상 배너 300x250',    rule_type: 'budget', toggle_action: null,  change_type: 'decrease_amount', change_val: 5000,   days: ['tue','thu'],                          time_from: '10', time_to: '18', current_bid: null,  current_budget: 15000,  created_at: '2026-03-12 11:30', updated_at: '2026-03-26 09:10', sync_status: 'error',    synced_at: '2026-03-26 09:15' },
+            { id: 9,  rule_status: 'active',   media: 'naver',  item_type: 'adgroup',  campaign: '네이버 쇼핑 스폰서드',         adgroup: '상의_후드티',      ad: '-',                       rule_type: 'bid',    toggle_action: null,  change_type: 'increase_amount', change_val: 100,    days: ['mon','tue','wed','thu','fri'],         time_from: '08', time_to: '22', current_bid: 400,   current_budget: null,   created_at: '2026-03-13 09:00', updated_at: '2026-03-27 10:15', sync_status: 'unsynced', synced_at: null },
+            { id: 10, rule_status: 'inactive', media: 'naver',  item_type: 'campaign', campaign: '네이버 쇼핑 스폰서드',         adgroup: '-',                ad: '-',                       rule_type: 'toggle', toggle_action: 'off', change_type: null,              change_val: null,   days: ['sat','sun'],                          time_from: '00', time_to: '23', current_bid: null,  current_budget: null,   created_at: '2026-03-14 08:30', updated_at: '2026-03-28 08:00', sync_status: 'synced',   synced_at: '2026-03-28 08:05' },
+            { id: 11, rule_status: 'active',   media: 'google', item_type: 'ad',       campaign: '구글 검색 브랜드',             adgroup: '브랜드 키워드',    ad: '브랜드 텍스트 광고 A',    rule_type: 'bid',    toggle_action: null,  change_type: 'decrease_pct',    change_val: 5,      days: ['mon','wed','fri'],                    time_from: '20', time_to: '08', current_bid: 1200,  current_budget: null,   created_at: '2026-03-15 10:00', updated_at: '2026-03-28 22:00', sync_status: 'synced',   synced_at: '2026-03-28 22:05' },
+            { id: 12, rule_status: 'active',   media: 'meta',   item_type: 'campaign', campaign: 'Meta 리타겟팅 캠페인',         adgroup: '-',                ad: '-',                       rule_type: 'budget', toggle_action: null,  change_type: 'increase_pct',    change_val: 20,     days: ['mon','tue','wed','thu','fri','sat'],   time_from: '06', time_to: '23', current_bid: null,  current_budget: 500000, created_at: '2026-03-16 11:00', updated_at: '2026-03-29 11:30', sync_status: 'unsynced', synced_at: null },
+            { id: 13, rule_status: 'inactive', media: 'kakao',  item_type: 'campaign', campaign: '카카오 모먼트 여름 준비',       adgroup: '-',                ad: '-',                       rule_type: 'toggle', toggle_action: 'on',  change_type: null,              change_val: null,   days: ['sat','sun'],                          time_from: '09', time_to: '21', current_bid: null,  current_budget: null,   created_at: '2026-03-17 14:00', updated_at: '2026-03-30 14:00', sync_status: 'error',    synced_at: '2026-03-30 14:05' },
+            { id: 14, rule_status: 'active',   media: 'google', item_type: 'adgroup',  campaign: '구글 검색 브랜드',             adgroup: '경쟁사 비교 키워드', ad: '-',                     rule_type: 'bid',    toggle_action: null,  change_type: 'fixed',           change_val: 1500,   days: ['mon','tue','wed','thu','fri'],         time_from: '09', time_to: '18', current_bid: 1000,  current_budget: null,   created_at: '2026-03-18 09:30', updated_at: '2026-04-01 09:00', sync_status: 'synced',   synced_at: '2026-04-01 09:05' },
+            { id: 15, rule_status: 'active',   media: 'meta',   item_type: 'adgroup',  campaign: 'Meta 리타겟팅 캠페인',         adgroup: '구매 이탈 30일',   ad: '-',                       rule_type: 'bid',    toggle_action: null,  change_type: 'increase_amount', change_val: 300,    days: ['mon','tue','wed','thu','fri','sat','sun'], time_from: '00', time_to: '23', current_bid: 700,   current_budget: null,   created_at: '2026-03-19 10:00', updated_at: '2026-04-02 10:00', sync_status: 'unsynced', synced_at: null },
+            { id: 16, rule_status: 'inactive', media: 'naver',  item_type: 'ad',       campaign: '브랜드 검색광고 2026',         adgroup: '브랜드 키워드',    ad: '네이버 텍스트 광고 B',    rule_type: 'toggle', toggle_action: 'off', change_type: null,              change_val: null,   days: ['sat','sun'],                          time_from: '22', time_to: '06', current_bid: null,  current_budget: null,   created_at: '2026-03-20 15:00', updated_at: '2026-04-03 22:00', sync_status: 'synced',   synced_at: '2026-04-03 22:05' },
+            { id: 17, rule_status: 'active',   media: 'kakao',  item_type: 'adgroup',  campaign: '카카오 모먼트 여름 준비',       adgroup: '관심사_뷰티',      ad: '-',                       rule_type: 'budget', toggle_action: null,  change_type: 'increase_amount', change_val: 20000,  days: ['fri','sat'],                          time_from: '18', time_to: '23', current_bid: null,  current_budget: 80000,  created_at: '2026-03-21 11:00', updated_at: '2026-04-04 18:30', sync_status: 'error',    synced_at: '2026-04-04 18:35' },
+            { id: 18, rule_status: 'active',   media: 'google', item_type: 'campaign', campaign: '구글 쇼핑 캠페인',             adgroup: '-',                ad: '-',                       rule_type: 'budget', toggle_action: null,  change_type: 'decrease_pct',    change_val: 10,     days: ['mon','tue','wed','thu','fri'],         time_from: '00', time_to: '23', current_bid: null,  current_budget: 300000, created_at: '2026-03-22 08:00', updated_at: '2026-04-05 08:00', sync_status: 'synced',   synced_at: '2026-04-05 08:05' },
+            { id: 19, rule_status: 'active',   media: 'naver',  item_type: 'campaign', campaign: '네이버 파워링크 경쟁사',        adgroup: '-',                ad: '-',                       rule_type: 'budget', toggle_action: null,  change_type: 'increase_pct',    change_val: 15,     days: ['mon','tue','wed','thu','fri','sat','sun'], time_from: '07', time_to: '23', current_bid: null,  current_budget: 150000, created_at: '2026-03-24 09:00', updated_at: '2026-04-06 09:00', sync_status: 'unsynced', synced_at: null },
+            { id: 20, rule_status: 'inactive', media: 'meta',   item_type: 'ad',       campaign: 'Meta 신규고객 캠페인',         adgroup: '유사타겟 30대',    ad: 'Meta 이미지 광고 정사각', rule_type: 'bid',    toggle_action: null,  change_type: 'decrease_amount', change_val: 100,    days: ['mon','wed','fri'],                    time_from: '09', time_to: '18', current_bid: 900,   current_budget: null,   created_at: '2026-03-25 10:30', updated_at: '2026-04-07 10:00', sync_status: 'synced',   synced_at: '2026-04-07 10:05' },
+        ];
+
+        let filteredRules = [...RULES];
+        let editingId = null;
+
+        /* ===== 유틸 ===== */
+        const MEDIA_LABEL = { naver:'네이버', kakao:'카카오', google:'구글', meta:'메타' };
+        const ITEM_LABEL  = { campaign:'캠페인', adgroup:'광고그룹', ad:'광고' };
+        const RULE_LABEL  = { toggle:'광고 켜기/끄기', bid:'입찰가 변경', budget:'예산 변경' };
+        const CHANGE_LABEL = {
+            fixed: '고정', increase_amount: '금액+', decrease_amount: '금액-',
+            increase_pct: '비율+', decrease_pct: '비율-'
+        };
+
+        const SYNC_LABEL = { synced: '동기화 완료', unsynced: '미동기화', syncing: '동기화 중', error: '오류' };
+        const SYNC_ICON  = { synced: 'fa-check-circle', unsynced: 'fa-clock', syncing: 'fa-sync-alt', error: 'fa-exclamation-circle' };
+
+        function mediaBadge(m) {
+            return `<span class="media-badge ${m}">${MEDIA_LABEL[m] || m}</span>`;
+        }
+        function itemBadge(t) {
+            return `<span class="item-badge ${t}">${ITEM_LABEL[t] || t}</span>`;
+        }
+        function syncBadge(r) {
+            const s = r.sync_status || 'unsynced';
+            const iconCls = s === 'syncing' ? `fa-solid ${SYNC_ICON[s]} fa-spin-custom` : `fa-solid ${SYNC_ICON[s]}`;
+            const timeStr = r.synced_at ? `<span class="sync-time">${r.synced_at}</span>` : `<span class="sync-time">-</span>`;
+            return `<span class="sync-badge ${s}"><i class="${iconCls}"></i>${SYNC_LABEL[s] || s}</span>${timeStr}`;
+        }
+        function ruleTag(r) {
+            if (r.rule_type === 'toggle') {
+                return `<span class="rule-tag toggle">${r.toggle_action === 'on' ? '켜기' : '끄기'}</span>`;
+            }
+            const unit = (r.change_type === 'increase_pct' || r.change_type === 'decrease_pct') ? '%' : '원';
+            const label = CHANGE_LABEL[r.change_type] || '';
+            return `<span class="rule-tag ${r.rule_type}">${RULE_LABEL[r.rule_type]} · ${label} ${(r.change_val||'').toLocaleString()}${unit}</span>`;
+        }
+        function timeLabel(r) {
+            const dayMap = { mon:'월',tue:'화',wed:'수',thu:'목',fri:'금',sat:'토',sun:'일' };
+            const days = (r.days || []).map(d => dayMap[d] || d).join('·');
+            return `${days} ${r.time_from}:00~${r.time_to}:00`;
+        }
+        function calcAfter(before, changeType, changeVal) {
+            const v = Number(changeVal);
+            if (isNaN(v)) return null;
+            if (changeType === 'fixed')           return v;
+            if (changeType === 'increase_amount') return before + v;
+            if (changeType === 'decrease_amount') return Math.max(0, before - v);
+            if (changeType === 'increase_pct')    return Math.round(before * (1 + v / 100));
+            if (changeType === 'decrease_pct')    return Math.max(0, Math.round(before * (1 - v / 100)));
+            return null;
+        }
+        function nowStr() {
+            const d = new Date();
+            const pad = n => String(n).padStart(2,'0');
+            return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+        }
+
+        /* ===== 테이블 렌더 ===== */
+        function renderTable(rows) {
+            const tbody = document.getElementById('ruleTableBody');
+            document.getElementById('totalCount').textContent = rows.length;
+
+            if (!rows.length) {
+                tbody.innerHTML = '';
+                document.getElementById('emptyState').style.display = 'block';
+                return;
+            }
+            document.getElementById('emptyState').style.display = 'none';
+
+            tbody.innerHTML = rows.map(r => {
+                const toggle = `
+                    <div style="display:flex;justify-content:center;">
+                        <input type="checkbox" class="toggle-input" id="rtog_${r.id}" ${r.rule_status === 'active' ? 'checked' : ''}>
+                        <label class="toggle-label" for="rtog_${r.id}" onclick="event.stopPropagation()"></label>
+                    </div>`;
+                return `<tr data-id="${r.id}">
+                    <td class="text-center" onclick="event.stopPropagation()"><input type="checkbox" class="row-check" data-id="${r.id}"></td>
+                    <td class="text-center">${toggle}</td>
+                    <td class="text-center">${mediaBadge(r.media)}</td>
+                    <td class="text-center">${itemBadge(r.item_type)}</td>
+                    <td>${r.campaign}</td>
+                    <td style="color:${r.adgroup==='-'?'#adb5bd':'#212529'}">${r.adgroup}</td>
+                    <td style="color:${r.ad==='-'?'#adb5bd':'#212529'}">${r.ad}</td>
+                    <td>${ruleTag(r)}<br><span style="font-size:11px;color:#6c757d;">${timeLabel(r)}</span></td>
+                    <td id="updatedAt_${r.id}" style="font-size:12px;color:#6c757d;white-space:nowrap;">${r.updated_at}</td>
+                    <td id="syncCell_${r.id}" class="text-center" style="vertical-align:middle;">${syncBadge(r)}</td>
+                    <td class="text-center" style="vertical-align:middle;" onclick="event.stopPropagation()">
+                        <button class="sync-icon row-sync-btn${r.sync_status === 'syncing' ? ' syncing' : ''}" data-id="${r.id}" title="동기화" ${r.sync_status === 'syncing' ? 'disabled' : ''}><i class="fas fa-sync-alt"></i></button>
+                    </td>
+                </tr>`;
+            }).join('');
+
+            // 행 클릭 → 수정 모달
+            tbody.querySelectorAll('tr[data-id]').forEach(tr => {
+                tr.addEventListener('click', function () {
+                    openEditModal(Number(this.dataset.id));
+                });
+            });
+
+            // 행별 동기화 버튼
+            tbody.querySelectorAll('.row-sync-btn').forEach(btn => {
+                btn.addEventListener('click', function (e) {
+                    e.stopPropagation();
+                    syncRules([Number(this.dataset.id)]);
+                });
+            });
+
+            // 체크박스 변경 → 삭제/동기화 버튼 활성화
+            tbody.querySelectorAll('.row-check').forEach(cb => {
+                cb.addEventListener('change', updateDeleteBtn);
+            });
+            document.getElementById('checkAll').checked = false;
+        }
+
+        function updateDeleteBtn() {
+            const checked = document.querySelectorAll('.row-check:checked').length;
+            document.getElementById('deleteSelectedBtn').disabled = checked === 0;
+            document.getElementById('syncSelectedBtn').disabled   = checked === 0;
+            const all = document.querySelectorAll('.row-check').length;
+            document.getElementById('checkAll').checked = all > 0 && checked === all;
+        }
+
+        document.getElementById('checkAll').addEventListener('change', function () {
+            document.querySelectorAll('.row-check').forEach(cb => { cb.checked = this.checked; });
+            updateDeleteBtn();
+        });
+
+        document.getElementById('deleteSelectedBtn').addEventListener('click', function () {
+            const ids = [...document.querySelectorAll('.row-check:checked')].map(cb => Number(cb.dataset.id));
+            if (!ids.length) return;
+            if (!confirm(`선택한 ${ids.length}개의 규칙을 삭제하시겠습니까?`)) return;
+
+            ids.forEach(id => {
+                const idx = RULES.findIndex(r => r.id === id);
+                if (idx !== -1) RULES.splice(idx, 1);
+                const fi = filteredRules.findIndex(r => r.id === id);
+                if (fi !== -1) filteredRules.splice(fi, 1);
+            });
+
+            console.log('[API] DELETE /rules', ids);
+            document.getElementById('checkAll').checked = false;
+            renderTable(filteredRules);
+        });
+
+        /* ===== 필터 ===== */
+        function applyFilter() {
+            const media    = document.getElementById('filterMedia').value;
+            const itemType = document.getElementById('filterItemType').value;
+            const ruleType = document.getElementById('filterRuleType').value;
+            const status   = document.getElementById('filterRuleStatus').value;
+            const campaign = document.getElementById('filterCampaign').value.trim().toLowerCase();
+            const adgroup  = document.getElementById('filterAdgroup').value.trim().toLowerCase();
+            const ad       = document.getElementById('filterAd').value.trim().toLowerCase();
+
+            filteredRules = RULES.filter(r => {
+                if (media    && r.media     !== media)     return false;
+                if (itemType && r.item_type !== itemType)  return false;
+                if (ruleType && r.rule_type !== ruleType)  return false;
+                if (status   && r.rule_status !== status)  return false;
+                if (campaign && !r.campaign.toLowerCase().includes(campaign)) return false;
+                if (adgroup  && !r.adgroup.toLowerCase().includes(adgroup))   return false;
+                if (ad       && !r.ad.toLowerCase().includes(ad))             return false;
+                return true;
+            });
+            renderTable(filteredRules);
+        }
+
+        document.getElementById('searchBtn').addEventListener('click', applyFilter);
+
+        /* ===== 동기화 ===== */
+        function syncRules(ids) {
+            if (!ids.length) return;
+
+            // 동기화 중 상태로 즉시 반영
+            ids.forEach(id => {
+                const r = RULES.find(x => x.id === id);
+                if (!r) return;
+                r.sync_status = 'syncing';
+
+                const cell = document.getElementById(`syncCell_${id}`);
+                if (cell) cell.innerHTML = syncBadge(r);
+
+                const btn = document.querySelector(`.row-sync-btn[data-id="${id}"]`);
+                if (btn) {
+                    btn.disabled = true;
+                    btn.classList.add('syncing');
+                }
+            });
+
+            console.log('[API] POST /rules/sync', ids);
+
+            // 1.5초 후 결과 반영 (API 응답 시뮬레이션)
+            setTimeout(() => {
+                ids.forEach(id => {
+                    const r = RULES.find(x => x.id === id);
+                    if (!r) return;
+                    // 시뮬레이션: id가 3,8,13,17이면 오류, 나머지 성공
+                    const isError = [3, 8, 13, 17].includes(id);
+                    r.sync_status = isError ? 'error' : 'synced';
+                    r.synced_at   = isError ? r.synced_at : nowStr();
+
+                    const cell = document.getElementById(`syncCell_${id}`);
+                    if (cell) {
+                        cell.innerHTML = syncBadge(r);
+                        cell.classList.remove('sync-flash');
+                        void cell.offsetWidth;
+                        cell.classList.add('sync-flash');
+                    }
+
+                    const btn = document.querySelector(`.row-sync-btn[data-id="${id}"]`);
+                    if (btn) {
+                        btn.disabled = false;
+                        btn.classList.remove('syncing');
+                    }
+                });
+                updateDeleteBtn();
+            }, 1500);
+        }
+
+        document.getElementById('syncSelectedBtn').addEventListener('click', function () {
+            const ids = [...document.querySelectorAll('.row-check:checked')].map(cb => Number(cb.dataset.id));
+            if (!ids.length) return;
+            syncRules(ids);
+        });
+
+        /* ===== 수정 모달 ===== */
+        function showRuleBlock(type) {
+            ['editBlockToggle','editBlockBid','editBlockBudget'].forEach(id => {
+                document.getElementById(id).style.display = 'none';
+            });
+            if (type === 'toggle') document.getElementById('editBlockToggle').style.display = 'block';
+            if (type === 'bid')    document.getElementById('editBlockBid').style.display = 'block';
+            if (type === 'budget') document.getElementById('editBlockBudget').style.display = 'block';
+        }
+
+        function openEditModal(id) {
+            const r = RULES.find(x => x.id === id);
+            if (!r) return;
+            editingId = id;
+
+            // 요약 정보
+            document.getElementById('infoMedia').innerHTML     = mediaBadge(r.media);
+            document.getElementById('infoItemType').innerHTML  = itemBadge(r.item_type);
+            document.getElementById('infoCampaign').textContent = r.campaign;
+            document.getElementById('infoAdgroup').textContent  = r.adgroup;
+            document.getElementById('infoAd').textContent       = r.ad;
+            document.getElementById('infoCreatedAt').textContent = r.created_at;
+
+            const ruleTypeLabels = { toggle: '광고 켜기/끄기 설정', bid: '입찰가 변경 설정', budget: '예산 변경 설정' };
+            document.getElementById('editRuleTypeLabel').textContent = ruleTypeLabels[r.rule_type] || r.rule_type;
+            showRuleBlock(r.rule_type);
+
+            // 각 유형별 값 채우기
+            if (r.rule_type === 'toggle') {
+                document.querySelector(`input[name="editToggleAction"][value="${r.toggle_action}"]`).checked = true;
+            }
+            if (r.rule_type === 'bid') {
+                document.getElementById('editBidChangeType').value  = r.change_type || 'fixed';
+                document.getElementById('editBidChangeValue').value = r.change_val || '';
+                renderBidPreview(r);
+            }
+            if (r.rule_type === 'budget') {
+                document.getElementById('editBudgetChangeType').value  = r.change_type || 'fixed';
+                document.getElementById('editBudgetChangeValue').value = r.change_val || '';
+                renderBudgetPreview(r);
+            }
+
+            // 시간 설정
+            document.querySelectorAll('.edit-day-check').forEach(cb => {
+                cb.checked = (r.days || []).includes(cb.value);
+            });
+            document.getElementById('editTimeFrom').value = r.time_from || '00';
+            document.getElementById('editTimeTo').value   = r.time_to   || '23';
+            document.getElementById('editAllDayCheck').checked = false;
+
+            document.getElementById('editModal').classList.add('active');
+            document.getElementById('editModalDim').classList.add('active');
+        }
+
+        function closeEditModal() {
+            document.getElementById('editModal').classList.remove('active');
+            document.getElementById('editModalDim').classList.remove('active');
+            editingId = null;
+        }
+
+        document.getElementById('editModalClose').addEventListener('click', closeEditModal);
+        document.getElementById('editCancelBtn').addEventListener('click', closeEditModal);
+        document.getElementById('editModalDim').addEventListener('click', closeEditModal);
+
+        // 입찰가 미리보기
+        function renderBidPreview(rule) {
+            const r = rule || RULES.find(x => x.id === editingId);
+            if (!r) return;
+            const changeType = document.getElementById('editBidChangeType').value;
+            const changeVal  = document.getElementById('editBidChangeValue').value;
+            const tbody = document.getElementById('editBidPreviewBody');
+            const name = r.ad !== '-' ? r.ad : (r.adgroup !== '-' ? r.adgroup : r.campaign);
+
+            if (changeVal === '' || isNaN(changeVal)) {
+                tbody.innerHTML = `<tr><td colspan="4" class="text-center text-muted" style="font-size:12px;">변경값을 입력하면 미리보기가 표시됩니다</td></tr>`;
+                return;
+            }
+            const before = r.current_bid || 0;
+            const after  = calcAfter(before, changeType, changeVal);
+            const cls    = after > before ? 'up' : after < before ? 'down' : '';
+            const beforeTxt = before ? `${before.toLocaleString()}원` : '<span style="color:#adb5bd;">미설정</span>';
+            tbody.innerHTML = `<tr>
+                <td style="font-size:12px;">${name}</td>
+                <td style="text-align:right;">${beforeTxt}</td>
+                <td class="preview-arrow">→</td>
+                <td style="text-align:right;"><span class="val-after ${cls}">${after !== null ? after.toLocaleString()+'원' : '-'}</span></td>
+            </tr>`;
+        }
+
+        // 예산 미리보기
+        function renderBudgetPreview(rule) {
+            const r = rule || RULES.find(x => x.id === editingId);
+            if (!r) return;
+            const changeType = document.getElementById('editBudgetChangeType').value;
+            const changeVal  = document.getElementById('editBudgetChangeValue').value;
+            const tbody = document.getElementById('editBudgetPreviewBody');
+            const name = r.ad !== '-' ? r.ad : (r.adgroup !== '-' ? r.adgroup : r.campaign);
+
+            if (changeVal === '' || isNaN(changeVal)) {
+                tbody.innerHTML = `<tr><td colspan="4" class="text-center text-muted" style="font-size:12px;">변경값을 입력하면 미리보기가 표시됩니다</td></tr>`;
+                return;
+            }
+            const before = r.current_budget || 0;
+            const after  = calcAfter(before, changeType, changeVal);
+            const cls    = after > before ? 'up' : after < before ? 'down' : '';
+            tbody.innerHTML = `<tr>
+                <td style="font-size:12px;">${name}</td>
+                <td style="text-align:right;">${before.toLocaleString()}원</td>
+                <td class="preview-arrow">→</td>
+                <td style="text-align:right;"><span class="val-after ${cls}">${after !== null ? after.toLocaleString()+'원' : '-'}</span></td>
+            </tr>`;
+        }
+
+        document.getElementById('editBidChangeType').addEventListener('change', () => renderBidPreview());
+        document.getElementById('editBidChangeValue').addEventListener('input', () => renderBidPreview());
+        document.getElementById('editBudgetChangeType').addEventListener('change', () => renderBudgetPreview());
+        document.getElementById('editBudgetChangeValue').addEventListener('input', () => renderBudgetPreview());
+
+        // 요일 단축버튼
+        document.getElementById('editCheckWeekdays').addEventListener('click', function () {
+            const wd = ['mon','tue','wed','thu','fri'];
+            document.querySelectorAll('.edit-day-check').forEach(cb => { cb.checked = wd.includes(cb.value); });
+        });
+        document.getElementById('editCheckAllDays').addEventListener('click', function () {
+            document.querySelectorAll('.edit-day-check').forEach(cb => { cb.checked = true; });
+        });
+
+        // 종일 체크
+        document.getElementById('editAllDayCheck').addEventListener('change', function () {
+            document.getElementById('editTimeFrom').disabled = this.checked;
+            document.getElementById('editTimeTo').disabled   = this.checked;
+        });
+
+        // 수정 저장
+        document.getElementById('editSaveBtn').addEventListener('click', function () {
+            const r = RULES.find(x => x.id === editingId);
+            if (!r) return;
+
+            const ruleType = r.rule_type;
+
+            // 데이터 업데이트
+            if (ruleType === 'toggle') {
+                r.toggle_action = document.querySelector('input[name="editToggleAction"]:checked')?.value || 'on';
+                r.change_type = null; r.change_val = null;
+            } else if (ruleType === 'bid') {
+                r.change_type = document.getElementById('editBidChangeType').value;
+                r.change_val  = Number(document.getElementById('editBidChangeValue').value) || 0;
+                r.toggle_action = null;
+            } else if (ruleType === 'budget') {
+                r.change_type = document.getElementById('editBudgetChangeType').value;
+                r.change_val  = Number(document.getElementById('editBudgetChangeValue').value) || 0;
+                r.toggle_action = null;
+            }
+            r.days        = [...document.querySelectorAll('.edit-day-check:checked')].map(cb => cb.value);
+            r.time_from   = document.getElementById('editAllDayCheck').checked ? '00' : document.getElementById('editTimeFrom').value;
+            r.time_to     = document.getElementById('editAllDayCheck').checked ? '23' : document.getElementById('editTimeTo').value;
+            r.updated_at  = nowStr();
+            r.sync_status = 'unsynced'; // 수정 후 동기화 필요 상태로 전환
+
+            // 업데이트 시간 셀 반영 + 플래시
+            const cell = document.getElementById(`updatedAt_${r.id}`);
+            if (cell) {
+                cell.textContent = r.updated_at;
+                cell.classList.remove('updated-flash');
+                void cell.offsetWidth; // reflow
+                cell.classList.add('updated-flash');
+            }
+            // 해당 행 규칙 태그도 갱신
+            renderTable(filteredRules);
+
+            console.log('[API] PUT /rules/' + r.id, r);
+            closeEditModal();
+        });
+
+        /* ===== 시간 select 옵션 생성 ===== */
+        (function buildTimeOptions() {
+            ['editTimeFrom','editTimeTo'].forEach(id => {
+                const sel = document.getElementById(id);
+                for (let h = 0; h < 24; h++) {
+                    const label = String(h).padStart(2,'0') + ':00';
+                    sel.appendChild(new Option(label, String(h).padStart(2,'0')));
+                }
+            });
+            document.getElementById('editTimeTo').value = '23';
+        })();
+
+        /* ===== 광고주 드롭다운 ===== */
+        (function initAdvertiser() {
+            const advs = [{ id:1, name:'(주)광고주A' },{ id:2, name:'(주)광고주B' },{ id:3, name:'(주)광고주C' }];
+            const sel = document.getElementById('advertiserDropdown');
+            advs.forEach(a => sel.appendChild(new Option(a.name, a.id)));
+            sel.selectedIndex = 1;
+        })();
+
+        /* ===== 사이드바 ===== */
+        document.querySelectorAll('.category-title').forEach(el => {
+            el.addEventListener('click', function (e) {
+                e.preventDefault();
+                this.closest('.nav-category').classList.toggle('open');
+            });
+        });
+        const sidebarToggle = document.querySelector('.sidebar-toggle');
+        if (sidebarToggle) {
+            sidebarToggle.addEventListener('click', function () {
+                document.querySelector('.sidebar').classList.toggle('collapsed');
+                document.querySelector('.content').classList.toggle('expanded');
+            });
+        }
+
+        /* ===== 초기 렌더 ===== */
+        renderTable(RULES);
+
+    })();
+    </script>
+</body>
+</html>

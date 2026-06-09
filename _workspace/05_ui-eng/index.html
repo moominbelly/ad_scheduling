@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>광고 스케줄러</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- ===================== GNB ===================== -->
+  <nav class="gnb">
+    <div class="gnb-logo"><i class="fa-solid fa-bullhorn"></i></div>
+    <span class="gnb-title">광고 스케줄러</span>
+  </nav>
+
+  <!-- ===================== Sidebar ===================== -->
+  <aside class="sidebar">
+    <ul>
+      <li>
+        <a href="#" class="sidebar-item active">
+          <i class="fa-solid fa-calendar"></i>
+          <span>스케줄 관리</span>
+        </a>
+      </li>
+    </ul>
+  </aside>
+
+  <!-- ===================== Main ===================== -->
+  <main class="content">
+    <!-- 필터 바 -->
+    <section class="card">
+      <div class="filter-media">
+        <label class="checkbox">
+          <input type="checkbox" name="filter-media" value="NAVER">
+          <i class="fa-solid fa-n" style="color:var(--success)"></i>
+          <span>NAVER</span>
+        </label>
+        <label class="checkbox">
+          <input type="checkbox" name="filter-media" value="KAKAO">
+          <i class="fa-solid fa-comment" style="color:var(--warning)"></i>
+          <span>KAKAO</span>
+        </label>
+        <label class="checkbox">
+          <input type="checkbox" name="filter-media" value="GOOGLE">
+          <i class="fa-brands fa-google" style="color:var(--info)"></i>
+          <span>GOOGLE</span>
+        </label>
+        <label class="checkbox">
+          <input type="checkbox" name="filter-media" value="META">
+          <i class="fa-brands fa-meta" style="color:var(--primary)"></i>
+          <span>META</span>
+        </label>
+      </div>
+      <select class="select" id="filter-status">
+        <option value="">전체</option>
+        <option value="ENABLED">활성</option>
+        <option value="PAUSED">비활성</option>
+      </select>
+    </section>
+
+    <!-- 액션 바 -->
+    <section class="action-bar">
+      <button class="btn btn-primary" id="btn-open-register">
+        <i class="fa-solid fa-plus"></i> 스케줄 등록
+      </button>
+    </section>
+
+    <!-- 스케줄 테이블 -->
+    <table class="table" id="schedule-table">
+      <thead>
+        <tr>
+          <th>매체</th>
+          <th>캠페인ID</th>
+          <th>광고그룹ID</th>
+          <th>제어항목</th>
+          <th>실행시간</th>
+          <th>상태</th>
+          <th>ON/OFF</th>
+        </tr>
+      </thead>
+      <tbody id="schedule-tbody"></tbody>
+    </table>
+  </main>
+
+  <!-- ===================== 등록 모달 ===================== -->
+  <div class="modal-dim" id="dim-register"></div>
+  <div class="modal" id="modal-register" role="dialog" aria-modal="true" aria-labelledby="modal-register-title">
+    <header class="modal-header">
+      <h3 id="modal-register-title">스케줄 등록</h3>
+      <button id="btn-register-x" class="modal-close" aria-label="닫기">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </header>
+
+    <div class="modal-body">
+      <div class="form-row">
+        <label for="reg-media">매체 선택</label>
+        <select class="select" id="reg-media">
+          <option value="NAVER">NAVER</option>
+          <option value="KAKAO">KAKAO</option>
+          <option value="GOOGLE">GOOGLE</option>
+          <option value="META">META</option>
+        </select>
+      </div>
+
+      <div class="form-row">
+        <label for="reg-campaign-id">캠페인 ID *</label>
+        <input class="input" id="reg-campaign-id" type="text" placeholder="캠페인 ID 입력">
+      </div>
+
+      <div class="form-row">
+        <label for="reg-adgroup-id">광고그룹 ID</label>
+        <input class="input" id="reg-adgroup-id" type="text" placeholder="광고그룹 ID 입력">
+      </div>
+
+      <fieldset class="form-row" id="reg-control-group">
+        <legend>제어 항목 (1개 이상 선택)</legend>
+        <label class="checkbox">
+          <input type="checkbox" name="reg-control" value="ON_OFF">
+          <span>ON/OFF</span>
+        </label>
+        <label class="checkbox">
+          <input type="checkbox" name="reg-control" value="BUDGET">
+          <span>예산변경</span>
+        </label>
+        <label class="checkbox">
+          <input type="checkbox" name="reg-control" value="BID">
+          <span>입찰가변경</span>
+        </label>
+      </fieldset>
+
+      <div class="form-row">
+        <label for="reg-run-at">실행 시간</label>
+        <input class="input" id="reg-run-at" type="datetime-local">
+      </div>
+    </div>
+
+    <footer class="modal-footer">
+      <button class="btn btn-secondary" id="btn-register-cancel">취소</button>
+      <button class="btn btn-primary" id="btn-register" disabled>등록</button>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
